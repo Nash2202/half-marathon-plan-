@@ -1,0 +1,9 @@
+{
+  "name": "the-half",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 15-week half marathon plan: three runs and two bike rides a week, with a log that adjusts long runs when you miss some.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
