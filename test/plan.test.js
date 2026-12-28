@@ -29,3 +29,6 @@ test('knee advice', () => {
   assert.equal(P.kneeAdvice({ 'w1-wed': k('sore'), 'w1-fri': k('fine') }), null);
 });
 test('estimate', () => { const [a, b] = P.estimate(27); assert.ok(a > 125 && b < 142, `${a} ${b}`); });
+test('two strength sessions a week until race week, and none of the leg work falls the day before Friday or Sunday', () => {
+  for (let n = 1; n <= 15; n++) { const s = of(n).filter(x => x.type === 'strength'); assert.equal(s.length, n < 15 ? 2 : 0); assert.ok(s.filter(x => x.legs).every(x => x.day === 1)); }
+});

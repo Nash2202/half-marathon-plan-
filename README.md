@@ -1,6 +1,6 @@
 # The Half
 
-A 15-week plan for the Southampton half marathon on 11 April 2027. Three runs and two bike rides a week.
+A 15-week plan for the Southampton half marathon on 11 April 2027. Three runs, two bike rides and two strength sessions a week.
 
 - **Today**: what to do, and a log for distance, time, effort and knee.
 - **Plan**: all 15 weeks. Any session can be moved within its week, or skipped.

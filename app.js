@@ -48,9 +48,15 @@ function row(s, t) {
 function card(s) {
   const l = data.log[s.id] || {}, safer = l.done ? null : saferLong(s, data.log);
   return `<article class="card ${s.type}"><div class="top"><h2>${s.title}</h2><b class="size">${safer ? `${safer.km} km` : size(s)}</b></div>
-  ${safer ? saferText(s, safer) : ''}<ul>${stepsOf(s, safer).map(x => `<li>${x}</li>`).join('')}</ul>
+  ${safer ? saferText(s, safer) : ''}${lastTime(s)}<ul>${stepsOf(s, safer).map(x => `<li>${x}</li>`).join('')}</ul>
   ${l.done ? `<button class="btn plain" data-open="${s.id}">${TICK} Done. See or change</button>` : l.skip ? `<button class="btn plain" data-open="${s.id}">Skipped. Change</button>` : `<div class="acts"><button class="btn" data-log="${s.id}">Log it</button><button class="btn plain" data-open="${s.id}">Move or skip</button></div>`}</article>`;
 }
+// What was written down last time for the same strength session, so the weights are to hand
+const lastTime = s => {
+  if (s.type !== 'strength') return '';
+  const p = SESSIONS.filter(o => o.type === 'strength' && o.legs === s.legs && o.week < s.week && data.log[o.id]?.note).at(-1);
+  return p ? `<p class="note">Last time: ${esc(data.log[p.id].note)}</p>` : '';
+};
 const saferText = (s, x) => `<p class="note">The plan says ${s.km} km, but ${x.best ? `your longest run in the last four weeks is ${x.best} km` : 'you have no runs logged with a distance in the last four weeks'}. Do ${x.km} km instead.</p>`;
 const stepsOf = (s, safer) => {
   const out = safer ? [`${safer.km} km, all easy`, ...s.steps.slice(1).filter(x => safer.km >= 12 || !x.startsWith('Practise race food'))] : [...s.steps];
@@ -62,13 +68,13 @@ function todayView() {
   const t = today(), left = daysBetween(t, RACE), n = Math.min(15, Math.max(1, weekOf(t))), p = phaseOf(n);
   const mine = SESSIONS.filter(s => dateOf(s, data.log) === t), knee = kneeAdvice(data.log);
   const next = SESSIONS.filter(s => dateOf(s, data.log) > t && !data.log[s.id]?.skip && !data.log[s.id]?.done).sort((a, b) => dateOf(a, data.log).localeCompare(dateOf(b, data.log)))[0];
-  const runs = inWeek(n).filter(s => s.type === 'run' || s.type === 'race'), rides = inWeek(n).filter(s => s.type === 'bike'), did = a => a.filter(s => data.log[s.id]?.done).length;
+  const runs = inWeek(n).filter(s => s.type === 'run' || s.type === 'race'), rides = inWeek(n).filter(s => s.type === 'bike'), lifts = inWeek(n).filter(s => s.type === 'strength'), did = a => a.filter(s => data.log[s.id]?.done).length;
   return `<header class="hero"><div class="wrap"><p class="count"><b>${left > 0 ? left : left === 0 ? 'Today' : 'Done'}</b><span>${left > 0 ? `day${left === 1 ? '' : 's'} to the Southampton half` : left === 0 ? 'is the Southampton half' : 'Southampton half, 11 April 2027'}</span></p>${climb(n)}</div></header>
   <main class="wrap">${newVersion ? '<button class="btn" data-act="reload">New version ready. Tap to update</button>' : ''}${canSave ? '' : '<p class="note">This browser isn’t saving your progress. Copy a backup from Progress before you close the app.</p>'}
   ${knee ? `<section class="alert l${knee.level}"><h2>${knee.title}</h2><p>${knee.text}</p></section>` : ''}
   <h1>${nice(t, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
   ${mine.length ? mine.map(card).join('') : left < 0 ? '<p>That’s the plan finished. Rest properly for a couple of weeks before chasing anything else.</p>' : `<article class="card rest"><h2>Rest day</h2><p>Nothing to do. Rest is when your legs adapt.${next ? ` Next up: ${next.title.toLowerCase()} on ${nice(dateOf(next, data.log), { weekday: 'long' })}.` : ''}</p></article>`}
-  <section><div class="top"><h2>Week ${n} of 15</h2><span class="tally">${did(runs)} of ${runs.length} runs, ${did(rides)} of ${rides.length} rides</span></div><p class="quiet">${p.name}. ${WEEKS[n - 1].light && n < 14 ? 'A lighter week on purpose. Don’t add to it.' : p.why}</p><ul class="rows">${inWeek(n).map(s => row(s, t)).join('')}</ul></section></main>`;
+  <section><h2>Week ${n} of 15</h2><p class="tally">${did(runs)} of ${runs.length} runs, ${did(rides)} of ${rides.length} rides${lifts.length ? `, ${did(lifts)} of ${lifts.length} strength` : ''}</p><p class="quiet">${p.name}. ${WEEKS[n - 1].light && n < 14 ? 'A lighter week on purpose. Don’t add to it.' : p.why}</p><ul class="rows">${inWeek(n).map(s => row(s, t)).join('')}</ul></section></main>`;
 }
 function planView() {
   const t = today(), now = weekOf(t);
@@ -90,9 +96,10 @@ function progressView() {
 function guideView() {
   const part = (h, ...p) => `<section><h2>${h}</h2>${p.map(x => `<p>${x}</p>`).join('')}</section>`;
   return `<main class="wrap first guide"><h1>How to use the plan</h1>
-  ${part('If you’re short of time', 'Protect the Sunday run first, then Wednesday, then Friday. Rides come after that. The bike keeps you fit, but only running gets your legs ready for 21 km.')}
+  ${part('If you’re short of time', 'Protect the Sunday run first, then Wednesday, then Friday. Rides come after that, then strength. The bike keeps you fit, but only running gets your legs ready for 21 km.')}
   ${part('If you miss a day', 'Leave it. If you miss a week, pick up at the current week, and the app will shorten the next long run if the jump is too big.', 'If you’re ill with anything below the neck, such as a chesty cough or fever, don’t train.')}
   ${part('Easy means easy', 'You should be able to talk in full sentences. Most runs here are easy because that’s what builds distance without breaking you.', 'Your risk is surging early. Make the first kilometre of every run the slowest.')}
+  ${part('Strength', 'Dumbbells and body weight are plenty. Stop each set with two or three good reps left. When every set feels comfortable two weeks running, use a heavier dumbbell or slow the lowering down.', 'Write down the weights you used, and the app shows them next time. If your legs are still sore on Friday, make that run easy.')}
   ${part('Your knee', 'Fine: carry on. A niggle that fades as you warm up: finish easy, and log it. Pain that gets worse, or changes how you run: stop and walk home.')}
   ${part('Food', 'Up to about 75 minutes, water is enough. For longer runs take 30 to 60 g of carbs an hour, and practise before race day. A typical gel has 20 to 30 g.')}
   ${part('Race day', 'Sunday 11 April 2027, 9:00 start. Check the final details with the organisers nearer the time.', 'First 5 km: hold back. To 16 km: settle. Last 5 km: use whatever is left.', 'Nothing new on the day. Not shoes, not breakfast, not gels.')}
@@ -106,10 +113,10 @@ function sheetView() {
   if (sheet.kind === 'log') {
     const pick = (name, label, opts) => `<fieldset><legend>${label}</legend><div class="picks">${opts.map(([v, x]) => `<button type="button" aria-pressed="${draft[name] === v}" data-pick="${name}:${v}">${x}</button>`).join('')}</div></fieldset>`;
     const run = s.type === 'run' || s.type === 'race';
-    return wrap(s.title, `<div class="fields">${run ? `<label>Distance, km<input inputmode="decimal" data-draft="km" value="${esc(draft.km)}"></label>` : ''}<label>Time, minutes<input inputmode="decimal" data-draft="mins" value="${esc(draft.mins)}" placeholder="28 or 28:30"></label></div>${pick('felt', 'How hard was it?', [['easy', 'Easy'], ['right', 'About right'], ['hard', 'Hard']])}${s.type !== 'strength' ? pick('knee', 'Knee?', [['fine', 'Fine'], ['niggle', 'Niggle'], ['sore', 'Sore']]) : ''}<label class="wide">Notes<textarea rows="2" data-draft="note">${esc(draft.note)}</textarea></label>${message ? `<p class="note" role="alert">${message}</p>` : ''}<button class="btn" data-act="saveLog">Save</button>`);
+    return wrap(s.title, `<div class="fields">${run ? `<label>Distance, km<input inputmode="decimal" data-draft="km" value="${esc(draft.km)}"></label>` : ''}<label>Time, minutes<input inputmode="decimal" data-draft="mins" value="${esc(draft.mins)}" placeholder="28 or 28:30"></label></div>${pick('felt', 'How hard was it?', [['easy', 'Easy'], ['right', 'About right'], ['hard', 'Hard']])}${s.type !== 'strength' || s.legs ? pick('knee', 'Knee?', [['fine', 'Fine'], ['niggle', 'Niggle'], ['sore', 'Sore']]) : ''}<label class="wide">${s.type === 'strength' ? 'Weights used, and notes' : 'Notes'}<textarea rows="2" data-draft="note">${esc(draft.note)}</textarea></label>${message ? `<p class="note" role="alert">${message}</p>` : ''}<button class="btn" data-act="saveLog">Save</button>`);
   }
   const safer = l.done ? null : saferLong(s, data.log);
-  return wrap(s.title, `<p class="quiet">Week ${s.week}, ${nice(dateOf(s, data.log), { weekday: 'long', day: 'numeric', month: 'long' })}${size(s) ? `. ${safer ? `${safer.km} km` : size(s)}` : ''}</p>${safer ? saferText(s, safer) : ''}<ul class="steps">${stepsOf(s, safer).map(x => `<li>${x}</li>`).join('')}</ul>${l.note ? `<p class="note">${esc(l.note)}</p>` : ''}
+  return wrap(s.title, `<p class="quiet">Week ${s.week}, ${nice(dateOf(s, data.log), { weekday: 'long', day: 'numeric', month: 'long' })}${size(s) ? `. ${safer ? `${safer.km} km` : size(s)}` : ''}</p>${safer ? saferText(s, safer) : ''}${lastTime(s)}<ul class="steps">${stepsOf(s, safer).map(x => `<li>${x}</li>`).join('')}</ul>${l.note ? `<p class="note">${esc(l.note)}</p>` : ''}
   <button class="btn" data-log="${s.id}">${l.done ? 'Change what I logged' : 'Log it'}</button><div class="acts">${l.done || l.skip ? `<button class="btn plain" data-act="clear">${l.done ? 'Remove log' : 'Put it back'}</button>` : '<button class="btn plain" data-act="skip">Skip it</button>'}</div>
   ${s.type === 'race' || l.done ? '' : `<fieldset><legend>Move to another day this week</legend><div class="picks days">${DAYS.map((d, i) => `<button type="button" aria-label="${LONGDAYS[i]}" aria-pressed="${dayOf(s, data.log) === i}" data-day="${i}">${d}</button>`).join('')}</div></fieldset>${clash(s)}`}`);
 }

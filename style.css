@@ -24,7 +24,7 @@ main section{margin-top:14px;display:grid;gap:8px}
 .count{display:flex;align-items:center;gap:14px;margin-bottom:14px}.count b{font:700 84px/.85 var(--num)}.count span{font:600 23px/1.1 var(--num);max-width:9em}
 .climb{display:block;width:100%;height:auto}.climb rect{fill:#3d6c84}.climb .done{fill:#ff7a45}.climb .now{fill:#fff}
 .ends{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;color:#cfe0e8}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.size{font:700 27px/1 var(--num);white-space:nowrap}.tally{color:var(--soft);font-size:15px;text-align:right}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.size{font:700 27px/1 var(--num);white-space:nowrap}.tally{font-weight:600}
 .card{background:var(--card);border-radius:12px;padding:18px;display:grid;gap:14px}
 .card ul,.steps{display:grid;gap:8px}.card li,.steps li{padding-left:18px;position:relative}.card li::before,.steps li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border-radius:2px;background:var(--c,var(--str))}
 .run,.race{--c:var(--run)}.bike{--c:var(--bike)}.strength{--c:var(--str)}
