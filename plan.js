@@ -47,14 +47,25 @@ function sunday(km, n) {
   if (n === 13) steps.push('Your longest run. After this the hard work is done.');
   return { type: 'run', long: true, title: 'Long run', km, steps };
 }
+// Both follow a ride. Monday trains legs and everything else. Thursday leaves the legs alone, because Friday is a run.
+function strength(n, legs) {
+  const light = n >= 13, rounds = n <= 4 || light ? 2 : 3, later = n >= 5;
+  const steps = ['Straight after your ride, while you’re warm', `${rounds} rounds. Rest about a minute between exercises`];
+  if (legs) steps.push(later ? '8 split squats each leg, dumbbells by your sides' : '10 goblet squats, holding one dumbbell at your chest', '10 Romanian deadlifts with dumbbells', '8 to 12 press-ups, hands on a step if you need to', '10 one-arm dumbbell rows each side', later ? '10 single-leg calf raises each leg' : '15 calf raises');
+  else steps.push('10 dumbbell shoulder presses', '10 dumbbell floor presses', '10 bent-over dumbbell rows', '8 dead bugs each side', '30 second side plank each side');
+  if (legs) steps.push('Legs heavy from Sunday? Do one round of the leg exercises, or none');
+  steps.push(light ? 'Lighter weights than usual. This is only to keep what you’ve built' : n === 1 ? 'Go lighter than you think. It’s your first one back' : 'Stop each set with two or three good reps left');
+  return { type: 'strength', legs, title: legs ? 'Full body strength' : 'Upper body and core', mins: rounds === 2 ? 20 : legs ? 30 : 25, steps };
+}
 const SESSIONS = WEEKS.flatMap((w, i) => {
   const n = i + 1, all = [], add = (day, slot, s) => all.push({ id: `w${n}-${slot}`, week: n, day, ...s });
   const easy = { type: 'run', title: 'Easy run', mins: w.wed, steps: [`${w.wed} minutes easy`, EASY, 'A good one to take the dog on.'] };
   add(0, 'bike1', { type: 'bike', title: 'Easy ride', mins: w.bike[0], zone: 1, steps: ['Keep it light. This is to loosen your legs, not to train them', 'A low impact or recovery class suits this'] });
   if (n === 1) add(0, 'wed', { ...easy, steps: ['25 minutes easy, or 20 if your legs feel heavy from the bike', EASY, 'Walk whenever you like. Today is only about starting.'] });
   else add(2, 'wed', easy);
-  if (n > 1 && n < 14) add(0, 'strength', { type: 'strength', title: 'Strength', mins: 12, optional: true, steps: ['Two rounds, slow and controlled', '10 step-ups each leg', '12 calf raises each leg', '12 glute bridges', '8 split squats each leg', '30 second side plank each side', 'Protects your knee. Go lighter if Sunday left you stiff.'] });
+  if (n > 1 && n < 15) add(0, 'str1', strength(n, true));   // week 1's Monday already has a ride and a run
   add(3, 'bike2', { type: 'bike', title: n === 15 ? 'Leg spin' : 'Endurance ride', mins: w.bike[1], zone: n === 15 ? 1 : 2, steps: n === 15 ? ['Very light. Skip it if you’d rather rest'] : ['Steady effort you could hold for an hour', 'A Power Zone Endurance class suits this'] });
+  if (n < 15) add(3, 'str2', strength(n, false));
   add(4, 'fri', { type: 'run', ...friday(w.fri) });
   add(6, 'sun', sunday(w.sun, n));
   return all;
@@ -80,7 +91,7 @@ function saferLong(s, log) {
 // What the last few logged sessions say about the knee
 function kneeAdvice(log) {
   const last = SESSIONS.filter(s => log[s.id]?.done && log[s.id].knee).sort((a, b) => dateOf(b, log).localeCompare(dateOf(a, log)) || (log[b.id].at || 0) - (log[a.id].at || 0)).slice(0, 3).map(s => log[s.id].knee);
-  if (last[0] === 'sore') return { level: 2, title: 'No running on a sore knee', text: 'Ride instead, if that doesn’t hurt. Go back to an easy run once two full days, stairs included, are pain free. If it’s no better in a week, or it swells, locks or gives way, see a physio or GP.' };
+  if (last[0] === 'sore') return { level: 2, title: 'No running on a sore knee', text: 'Ride instead, if that doesn’t hurt, and leave out squats. Go back to an easy run once two full days, stairs included, are pain free. If it’s no better in a week, or it swells, locks or gives way, see a physio or GP.' };
   if (last.filter(k => k !== 'fine').length >= 2) return { level: 1, title: 'Your knee keeps grumbling', text: 'Make Friday’s run easy, and cut a quarter off the next long run. Losing a week costs you very little. Losing a month costs you the race.' };
   return null;
 }
