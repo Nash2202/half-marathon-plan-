@@ -54,7 +54,6 @@ const SESSIONS = WEEKS.flatMap((w, i) => {
   if (n === 1) add(0, 'wed', { ...easy, steps: ['25 minutes easy, or 20 if your legs feel heavy from the bike', EASY, 'Walk whenever you like. Today is only about starting.'] });
   else add(2, 'wed', easy);
   if (n > 1 && n < 14) add(0, 'strength', { type: 'strength', title: 'Strength', mins: 12, optional: true, steps: ['Two rounds, slow and controlled', '10 step-ups each leg', '12 calf raises each leg', '12 glute bridges', '8 split squats each leg', '30 second side plank each side', 'Protects your knee. Go lighter if Sunday left you stiff.'] });
-  add(1, 'badminton', { type: 'badminton', title: 'Badminton', optional: true, steps: n === 15 ? ['Best missed this week. A rolled ankle now would cost you the race'] : n === 14 ? ['Fine to play, but no heroics'] : ['Counts as your hard session early in the week'] });
   add(3, 'bike2', { type: 'bike', title: n === 15 ? 'Leg spin' : 'Endurance ride', mins: w.bike[1], zone: n === 15 ? 1 : 2, steps: n === 15 ? ['Very light. Skip it if you’d rather rest'] : ['Steady effort you could hold for an hour', 'A Power Zone Endurance class suits this'] });
   add(4, 'fri', { type: 'run', ...friday(w.fri) });
   add(6, 'sun', sunday(w.sun, n));
